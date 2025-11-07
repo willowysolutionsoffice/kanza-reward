@@ -1,14 +1,24 @@
 import express from "express"
 import dotenv from "dotenv";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import authRouter from "./routes/auth.route.js";
+
+dotenv.config();
 
 const app=express()
 
-dotenv.config();
-express.json()
+app.use(express.json());
+app.use(cors());
+app.use(helmet());
+app.use(morgan("dev"));
 
-app.get('/', (req, res) => {
-  res.send('Hello, World! 🌍');
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: "ok" });
 });
+
+app.use("/api/auth", authRouter);
 
 const PORT = process.env.PORT || 5000;
 
