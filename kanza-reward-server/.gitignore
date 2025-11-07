@@ -31,3 +31,5 @@ coverage/
 # Miscellaneous
 *.tgz
 *.gz
+
+/generated/prisma
