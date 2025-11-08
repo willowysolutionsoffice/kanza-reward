@@ -1,12 +1,13 @@
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("prosess.env.DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
+
 enum Role {
   admin
   vendor
