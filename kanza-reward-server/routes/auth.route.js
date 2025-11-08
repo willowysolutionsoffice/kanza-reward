@@ -1,6 +1,6 @@
 import express from "express";
 import { 
-  sendOTP,
+  register,
   verifyOTP,
   loginUser,
  forgotPassword,
@@ -13,7 +13,7 @@ import {
 const router = express.Router();
 
 // Registration with OTP
-router.post("/send-otp", sendOTP);       // Step 1: Send OTP (no DB storage)
+router.post("/register", register);       // Step 1: Send OTP (no DB storage)
 router.post("/verify-otp", verifyOTP);   // Step 2: Verify OTP & Create user in DB
 
 // Forgot Password Flow
