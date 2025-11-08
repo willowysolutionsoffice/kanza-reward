@@ -507,12 +507,12 @@ export const resetPassword = async (req, res) => {
   try {
     console.log("🔄 resetPassword called");
     
-    const { email, newPassword } = req.body;
+    const { email, newPassword,confirmPassword } = req.body;
 
-    if (!email || !newPassword) {
+    if (!email || !newPassword || !confirmPassword) {
       return res.status(400).json({ 
         success: false,
-        error: "Email and new password are required" 
+        error: "Email and new password confirm password are required" 
       });
     }
 
