@@ -11,7 +11,7 @@ const genOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 // ============================================
 // SEND OTP - Registration Only
 // ============================================
-export const sendOTP = async (req, res) => {
+export const register = async (req, res) => {
   try {
     console.log("📧 sendOTP called with:", req.body);
     
