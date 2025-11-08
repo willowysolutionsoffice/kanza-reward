@@ -3,9 +3,11 @@ import {
   sendOTP,
   verifyOTP,
   loginUser,
-  forgotPassword,
-  verifyForgotPasswordOTP,
-  resetPassword
+ forgotPassword,
+    verifyForgotPasswordOTP,
+    resetPassword,
+    changePassword
+
 } from "../controllers/auth.controller.js";
 
 const router = express.Router();
@@ -21,5 +23,6 @@ router.post("/reset-password", resetPassword);                // Step 3: Set new
 
 // Login
 router.post("/login", loginUser);
+router.post("/change-password", changePassword);
 
 export default router;

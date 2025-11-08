@@ -297,7 +297,55 @@ export const loginUser = async (req, res) => {
   }
 };
 
-// ============================================
+// ✅ CHANGE PASSWORD
+export const changePassword = async (req, res) => {
+  try {
+    const { emailOrPhone, oldPassword, newPassword } = req.body;
+
+    // Validate input
+    if (!emailOrPhone || !oldPassword || !newPassword) {
+      return res.status(400).json({ 
+        error: "Email/Phone, old password, and new password are required" 
+      });
+    }
+
+    // Find user by email or phone
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: emailOrPhone },
+          { phone: emailOrPhone }
+        ]
+      }
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // Verify old password
+    const isOldPasswordValid = await bcrypt.compare(oldPassword, user.password);
+    if (!isOldPasswordValid) {
+      return res.status(401).json({ error: "Old password is incorrect" });
+    }
+
+    // Validate new password
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: "New password must be at least 6 characters long" });
+    }
+
+    // Hash and update password
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+    await prisma.user.update({
+      where: { user_id: user.user_id },
+      data: { password: hashedNewPassword }
+    });
+
+    res.status(200).json({ message: "Password changed successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
 // FORGOT PASSWORD - Send OTP
 // ============================================
 export const forgotPassword = async (req, res) => {
