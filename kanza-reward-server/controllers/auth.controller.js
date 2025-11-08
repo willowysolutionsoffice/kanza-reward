@@ -296,3 +296,227 @@ export const loginUser = async (req, res) => {
     });
   }
 };
+
+// ============================================
+// FORGOT PASSWORD - Send OTP
+// ============================================
+export const forgotPassword = async (req, res) => {
+  try {
+    console.log("🔐 forgotPassword called with:", req.body);
+    
+    const { email } = req.body;
+    
+    if (!email) {
+      return res.status(400).json({ 
+        success: false,
+        error: "Email is required" 
+      });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ 
+        success: false,
+        error: "Invalid email format" 
+      });
+    }
+
+    // Check if user exists
+    const user = await prisma.user.findUnique({
+      where: { email }
+    });
+
+    if (!user) {
+      return res.status(404).json({ 
+        success: false,
+        error: "No account found with this email" 
+      });
+    }
+
+    // Generate OTP
+    const code = genOTP();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    // Store OTP for password reset
+    otpStore.set(email, {
+      code,
+      expiresAt,
+      attempts: 0,
+      type: "forgot-password",
+      payload: { email }
+    });
+
+    console.log(`✅ Forgot password OTP generated for ${email}: ${code}`);
+
+    // Send OTP email
+    try {
+      await sendOTPEmail(email, code);
+      console.log(`📨 Forgot password OTP sent to ${email}`);
+    } catch (emailErr) {
+      console.error("❌ Email send failed:", emailErr);
+      // Continue - OTP is logged in console
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "OTP sent to your email. Please verify to reset your password.",
+      email: email
+    });
+
+  } catch (err) {
+    console.error("❌ forgotPassword error:", err);
+    return res.status(500).json({ 
+      success: false,
+      error: err.message 
+    });
+  }
+};
+
+// ============================================
+// VERIFY FORGOT PASSWORD OTP
+// ============================================
+export const verifyForgotPasswordOTP = async (req, res) => {
+  try {
+    console.log("🔍 verifyForgotPasswordOTP called with:", req.body);
+    
+    const { email, code } = req.body;
+
+    if (!email || !code) {
+      return res.status(400).json({ 
+        success: false,
+        error: "Email and OTP code are required" 
+      });
+    }
+
+    const rec = otpStore.get(email);
+
+    if (!rec) {
+      return res.status(400).json({ 
+        success: false,
+        error: "No OTP request found. Please request a new OTP." 
+      });
+    }
+
+    // Check if this is a forgot-password OTP
+    if (rec.type !== "forgot-password") {
+      return res.status(400).json({ 
+        success: false,
+        error: "Invalid OTP type. Please use the registration OTP endpoint." 
+      });
+    }
+
+    // Check expiry
+    if (rec.expiresAt < new Date()) {
+      otpStore.delete(email);
+      return res.status(400).json({ 
+        success: false,
+        error: "OTP expired. Please request a new one." 
+      });
+    }
+
+    // Check code
+    if (rec.code !== code.toString()) {
+      rec.attempts = (rec.attempts || 0) + 1;
+      if (rec.attempts >= 5) {
+        otpStore.delete(email);
+        return res.status(400).json({ 
+          success: false,
+          error: "Too many failed attempts. Please request a new OTP." 
+        });
+      }
+      return res.status(400).json({ 
+        success: false,
+        error: "Invalid OTP code",
+        attemptsLeft: 5 - rec.attempts
+      });
+    }
+
+    console.log(`✅ Forgot password OTP verified for ${email}`);
+
+    // Mark as verified (keep in store for reset-password)
+    rec.verified = true;
+
+    return res.status(200).json({
+      success: true,
+      message: "OTP verified successfully. You can now reset your password.",
+      email: email
+    });
+
+  } catch (err) {
+    console.error("❌ verifyForgotPasswordOTP error:", err);
+    return res.status(500).json({ 
+      success: false,
+      error: err.message 
+    });
+  }
+};
+
+// ============================================
+// RESET PASSWORD
+// ============================================
+export const resetPassword = async (req, res) => {
+  try {
+    console.log("🔄 resetPassword called");
+    
+    const { email, newPassword } = req.body;
+
+    if (!email || !newPassword) {
+      return res.status(400).json({ 
+        success: false,
+        error: "Email and new password are required" 
+      });
+    }
+
+    // Validate password length
+    if (newPassword.length < 6) {
+      return res.status(400).json({ 
+        success: false,
+        error: "Password must be at least 6 characters long" 
+      });
+    }
+
+    // Check if OTP was verified
+    const rec = otpStore.get(email);
+    if (!rec || !rec.verified || rec.type !== "forgot-password") {
+      return res.status(400).json({ 
+        success: false,
+        error: "Please verify OTP first using forgot-password flow" 
+      });
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update password in database
+    const updatedUser = await prisma.user.update({
+      where: { email },
+      data: { password: hashedPassword }
+    });
+
+    // Clear OTP data
+    otpStore.delete(email);
+
+    console.log(`✅ Password reset successful for ${email}`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successfully. You can now login with your new password."
+    });
+
+  } catch (err) {
+    console.error("❌ resetPassword error:", err);
+    
+    if (err.code === "P2025") {
+      return res.status(404).json({ 
+        success: false,
+        error: "User not found" 
+      });
+    }
+    
+    return res.status(500).json({ 
+      success: false,
+      error: err.message 
+    });
+  }
+};

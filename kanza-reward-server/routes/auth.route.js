@@ -2,7 +2,10 @@ import express from "express";
 import { 
   sendOTP,
   verifyOTP,
-  loginUser
+  loginUser,
+  forgotPassword,
+  verifyForgotPasswordOTP,
+  resetPassword
 } from "../controllers/auth.controller.js";
 
 const router = express.Router();
@@ -10,6 +13,11 @@ const router = express.Router();
 // Registration with OTP
 router.post("/send-otp", sendOTP);       // Step 1: Send OTP (no DB storage)
 router.post("/verify-otp", verifyOTP);   // Step 2: Verify OTP & Create user in DB
+
+// Forgot Password Flow
+router.post("/forgot-password", forgotPassword);              // Step 1: Send OTP to email
+router.post("/verify-forgot-password", verifyForgotPasswordOTP); // Step 2: Verify OTP
+router.post("/reset-password", resetPassword);                // Step 3: Set new password
 
 // Login
 router.post("/login", loginUser);
