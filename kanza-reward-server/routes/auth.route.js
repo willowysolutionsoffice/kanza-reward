@@ -1,8 +1,17 @@
 import express from "express";
-import { registerUser, loginUser } from "../controllers/auth.controller.js";
+import { 
+  sendOTP,
+  verifyOTP,
+  loginUser
+} from "../controllers/auth.controller.js";
+
 const router = express.Router();
 
-router.post("/register", registerUser);
+// Registration with OTP
+router.post("/send-otp", sendOTP);       // Step 1: Send OTP (no DB storage)
+router.post("/verify-otp", verifyOTP);   // Step 2: Verify OTP & Create user in DB
+
+// Login
 router.post("/login", loginUser);
 
 export default router;
