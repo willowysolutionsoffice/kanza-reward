@@ -29,3 +29,32 @@ model User {
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 }
+
+model Reward {
+  reward_id     String   @id @default(uuid())
+  station_id    String   @db.Uuid
+  vendor_id     String   @db.Uuid
+  limit_amount  Decimal  @db.Decimal(10, 2)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
+
+model Transaction {
+  txn_id              String   @id @default(uuid())
+  user_id             String   @db.Uuid
+  station_id          String   @db.Uuid
+  amount              Decimal  @db.Decimal(10, 2)
+  mode                String
+  status              String
+  reward_points_earned Decimal @db.Decimal(10, 2)
+  timestamp           DateTime @default(now())
+}
+
+model Wallet {
+  wallet_id   String   @id @default(uuid())
+  user_id     String   @db.Uuid
+  balance     Decimal  @db.Decimal(10, 2)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
