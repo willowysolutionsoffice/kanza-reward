@@ -15,73 +15,85 @@ enum Role {
 }
 
 model User {
-  user_id        String   @id @default(uuid())
-  name           String   @db.VarChar(255)
-  email          String   @unique
-  phone          String   @unique @db.VarChar(20)
+  user_id        String  @id @default(uuid())
+  name           String  @db.VarChar(255)
+  email          String  @unique
+  phone          String  @unique @db.VarChar(20)
   password       String
   address        String?
-  role           Role     @default(user)
-  wallet_balance Decimal  @default(0.00) @db.Decimal(10, 2)
+  role           Role    @default(user)
+  wallet_balance Decimal @default(0.00) @db.Decimal(10, 2)
 
-  supercoin_id   String?  @db.Uuid
+  supercoin_id String? @db.Uuid
 
-  created_at     DateTime @default(now())
-  updated_at     DateTime @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
   // RELATIONS
-  products       Product[]
+  products   Product[]
 }
 
 model Product {
-  product_id   String   @id @default(uuid())
-  user_id      String
-  name         String    @db.VarChar(255)
-  address      String?
-  upi_id       String?   @db.VarChar(255)
+  product_id String  @id @default(uuid())
+  user_id    String
+  name       String  @db.VarChar(255)
+  address    String?
+  upi_id     String? @db.VarChar(255)
 
   //  (qr_code is a photo)
-  qr_code      String?   @db.VarChar(1024)
+  qr_code String? @db.VarChar(1024)
 
   // Location — use lat/lng for portability (6 decimals ≈ ~0.11m precision)
-  location_lat Decimal?  @db.Decimal(9, 6)
-  location_lng Decimal?  @db.Decimal(9, 6)
+  location_lat Decimal? @db.Decimal(9, 6)
+  location_lng Decimal? @db.Decimal(9, 6)
 
-  created_at   DateTime  @default(now())
-  updated_at   DateTime  @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   // RELATIONS
-  vendor       User      @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  vendor User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([location_lat, location_lng])
 }
 
 model Reward {
-  reward_id     String   @id @default(uuid())
-  station_id    String   @db.Uuid
-  vendor_id     String   @db.Uuid
-  limit_amount  Decimal  @db.Decimal(10, 2)
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  reward_id    String   @id @default(uuid())
+  station_id   String   @db.Uuid
+  vendor_id    String   @db.Uuid
+  limit_amount Decimal  @db.Decimal(10, 2)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+}
+
+enum txn_status {
+  pending
+  completed
+  failed
+}
+
+enum payment_mode {
+  upi
+  wallet
 }
 
 model Transaction {
-  txn_id              String   @id @default(uuid())
-  user_id             String   @db.Uuid
-  station_id          String   @db.Uuid
-  amount              Decimal  @db.Decimal(10, 2)
-  mode                String
-  status              String
-  reward_points_earned Decimal @db.Decimal(10, 2)
-  timestamp           DateTime @default(now())
+  txn_id               String       @id @default(uuid())
+  user_id              String
+  station_id           String
+  amount               Decimal      @db.Decimal(10, 2)
+  mode                 payment_mode @default(upi)
+  status               txn_status   @default(pending)
+  reward_points_earned Decimal?     @db.Decimal(10, 2)
+  timestamp            DateTime     @default(now())
 }
 
 model Wallet {
-  wallet_id   String   @id @default(uuid())
-  user_id     String   @db.Uuid
-  balance     Decimal  @db.Decimal(10, 2)
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  wallet_id          String              @id @default(uuid())
+  user_id            String              @db.Uuid
+  balance            Decimal             @db.Decimal(10, 2)
+  created_at         DateTime            @default(now())
+  updated_at         DateTime            @updatedAt
+  walletTransactions WalletTransaction[]
 }
 
 model WalletTransaction {
@@ -92,5 +104,5 @@ model WalletTransaction {
   amount        Decimal  @db.Decimal(10, 2)
   timestamp     DateTime @default(now())
 
-  wallet        Wallet   @relation(fields: [wallet_id], references: [wallet_id])
+  wallet Wallet @relation(fields: [wallet_id], references: [wallet_id])
 }
