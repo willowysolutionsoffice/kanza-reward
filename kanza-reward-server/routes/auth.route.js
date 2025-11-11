@@ -1,25 +1,24 @@
 import express from "express";
-import { 
+import {
   register,
   verifyOTP,
   loginUser,
   forgotPassword,
-    verifyForgotPasswordOTP,
-    resetPassword,
-    changePassword
-
+  verifyForgotPasswordOTP,
+  resetPassword,
+  changePassword,
 } from "../controllers/auth.controller.js";
 
 const router = express.Router();
 
 // Registration with OTP
-router.post("/register", register);       // Step 1: Send OTP (no DB storage)
-router.post("/verify-otp", verifyOTP);   // Step 2: Verify OTP & Create user in DB
+router.post("/register", register); // Step 1: Send OTP (no DB storage)
+router.post("/verify-otp", verifyOTP); // Step 2: Verify OTP & Create user in DB
 
 // Forgot Password Flow
-router.post("/forgot-password", forgotPassword);              // Step 1: Send OTP to email
+router.post("/forgot-password", forgotPassword); // Step 1: Send OTP to email
 router.post("/verify-forgot-password", verifyForgotPasswordOTP); // Step 2: Verify OTP
-router.post("/reset-password", resetPassword);                // Step 3: Set new password
+router.post("/reset-password", resetPassword); // Step 3: Set new password
 
 // Login
 router.post("/login", loginUser);
