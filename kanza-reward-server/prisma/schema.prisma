@@ -34,13 +34,11 @@ model User {
 model Product {
   product_id   String   @id @default(uuid())
   user_id      String
-
-  // Basic details
   name         String    @db.VarChar(255)
   address      String?
   upi_id       String?   @db.VarChar(255)
 
-  // Store image as URL or storage key (qr_code is a photo)
+  //  (qr_code is a photo)
   qr_code      String?   @db.VarChar(1024)
 
   // Location — use lat/lng for portability (6 decimals ≈ ~0.11m precision)
