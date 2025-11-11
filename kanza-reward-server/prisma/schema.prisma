@@ -31,16 +31,15 @@ model User {
   // RELATIONS
   products       Product[]
 }
+
 model Product {
   product_id   String   @id @default(uuid())
   user_id      String
-
-  // Basic details
   name         String    @db.VarChar(255)
   address      String?
   upi_id       String?   @db.VarChar(255)
 
-  // Store image as URL or storage key (qr_code is a photo)
+  //  (qr_code is a photo)
   qr_code      String?   @db.VarChar(1024)
 
   // Location — use lat/lng for portability (6 decimals ≈ ~0.11m precision)
@@ -55,4 +54,43 @@ model Product {
 
   @@index([user_id])
   @@index([location_lat, location_lng])
+}
+
+model Reward {
+  reward_id     String   @id @default(uuid())
+  station_id    String   @db.Uuid
+  vendor_id     String   @db.Uuid
+  limit_amount  Decimal  @db.Decimal(10, 2)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
+
+model Transaction {
+  txn_id              String   @id @default(uuid())
+  user_id             String   @db.Uuid
+  station_id          String   @db.Uuid
+  amount              Decimal  @db.Decimal(10, 2)
+  mode                String
+  status              String
+  reward_points_earned Decimal @db.Decimal(10, 2)
+  timestamp           DateTime @default(now())
+}
+
+model Wallet {
+  wallet_id   String   @id @default(uuid())
+  user_id     String   @db.Uuid
+  balance     Decimal  @db.Decimal(10, 2)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model WalletTransaction {
+  wallet_txn_id String   @id @default(uuid())
+  wallet_id     String
+  txn_id        String?
+  type          String   @db.VarChar(20) // "credit" or "debit"
+  amount        Decimal  @db.Decimal(10, 2)
+  timestamp     DateTime @default(now())
+
+  wallet        Wallet   @relation(fields: [wallet_id], references: [wallet_id])
 }
