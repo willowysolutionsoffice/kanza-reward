@@ -14,61 +14,61 @@ const genOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 export const register = async (req, res) => {
   try {
     console.log("📧 sendOTP called with:", req.body);
-    
+
     const { email, name, phone, password, address, role } = req.body;
-    
+
     // Validate required fields
     if (!email || !name || !phone || !password) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Email, name, phone, and password are required" 
+        error: "Email, name, phone, and password are required",
       });
     }
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Invalid email format" 
+        error: "Invalid email format",
       });
     }
 
     // Validate password length
     if (password.length < 6) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Password must be at least 6 characters long" 
+        error: "Password must be at least 6 characters long",
       });
     }
 
     // Check if user already exists
     const existingUser = await prisma.user.findFirst({
       where: {
-        OR: [{ email }, { phone }]
-      }
+        OR: [{ email }, { phone }],
+      },
     });
 
     if (existingUser) {
       if (existingUser.email === email) {
-        return res.status(409).json({ 
+        return res.status(409).json({
           success: false,
-          error: "User with this email already exists" 
+          error: "User with this email already exists",
         });
       }
       if (existingUser.phone === phone) {
-        return res.status(409).json({ 
+        return res.status(409).json({
           success: false,
-          error: "User with this phone number already exists" 
+          error: "User with this phone number already exists",
         });
       }
     }
 
     // Validate role if provided
     if (role && !["admin", "vendor", "user"].includes(role)) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Invalid role. Must be one of: admin, vendor, user" 
+        error: "Invalid role. Must be one of: admin, vendor, user",
       });
     }
 
@@ -90,8 +90,8 @@ export const register = async (req, res) => {
         phone,
         address: address || null,
         role: role || "user",
-        hashedPassword
-      }
+        hashedPassword,
+      },
     });
 
     console.log(`✅ Registration OTP generated for ${email}: ${code}`);
@@ -107,15 +107,15 @@ export const register = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "OTP sent to your email. Please verify to complete registration.",
-      email: email
+      message:
+        "OTP sent to your email. Please verify to complete registration.",
+      email: email,
     });
-
   } catch (err) {
     console.error("❌ sendOTP error:", err);
-    return res.status(500).json({ 
+    return res.status(500).json({
       success: false,
-      error: err.message 
+      error: err.message,
     });
   }
 };
@@ -126,31 +126,31 @@ export const register = async (req, res) => {
 export const verifyOTP = async (req, res) => {
   try {
     console.log("🔍 verifyOTP called with:", req.body);
-    
+
     const { email, code } = req.body;
 
     if (!email || !code) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Email and OTP code are required" 
+        error: "Email and OTP code are required",
       });
     }
 
     const rec = otpStore.get(email);
 
     if (!rec) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "No OTP request found. Please request a new OTP." 
+        error: "No OTP request found. Please request a new OTP.",
       });
     }
 
     // Check expiry
     if (rec.expiresAt < new Date()) {
       otpStore.delete(email);
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "OTP expired. Please request a new one." 
+        error: "OTP expired. Please request a new one.",
       });
     }
 
@@ -159,15 +159,15 @@ export const verifyOTP = async (req, res) => {
       rec.attempts = (rec.attempts || 0) + 1;
       if (rec.attempts >= 5) {
         otpStore.delete(email);
-        return res.status(400).json({ 
+        return res.status(400).json({
           success: false,
-          error: "Too many failed attempts. Please request a new OTP." 
+          error: "Too many failed attempts. Please request a new OTP.",
         });
       }
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
         error: "Invalid OTP code",
-        attemptsLeft: 5 - rec.attempts
+        attemptsLeft: 5 - rec.attempts,
       });
     }
 
@@ -179,7 +179,7 @@ export const verifyOTP = async (req, res) => {
         phone: rec.payload.phone,
         password: rec.payload.hashedPassword,
         address: rec.payload.address,
-        role: rec.payload.role
+        role: rec.payload.role,
       },
       select: {
         user_id: true,
@@ -189,8 +189,8 @@ export const verifyOTP = async (req, res) => {
         address: true,
         role: true,
         wallet_balance: true,
-        created_at: true
-      }
+        created_at: true,
+      },
     });
 
     console.log(`✅ User created: ${user.email}`);
@@ -209,24 +209,23 @@ export const verifyOTP = async (req, res) => {
       success: true,
       message: "Registration completed successfully",
       token,
-      user
+      user,
     });
-
   } catch (err) {
     console.error("❌ verifyOTP error:", err);
-    
+
     // Handle Prisma unique constraint errors
     if (err.code === "P2002") {
       const field = err.meta?.target?.[0];
-      return res.status(409).json({ 
+      return res.status(409).json({
         success: false,
-        error: `User with this ${field} already exists` 
+        error: `User with this ${field} already exists`,
       });
     }
-    
-    return res.status(500).json({ 
+
+    return res.status(500).json({
       success: false,
-      error: err.message 
+      error: err.message,
     });
   }
 };
@@ -239,30 +238,30 @@ export const loginUser = async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Email and password are required" 
+        error: "Email and password are required",
       });
     }
 
     // Find user
     const user = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
     });
 
     if (!user) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         success: false,
-        error: "Invalid email or password" 
+        error: "Invalid email or password",
       });
     }
 
     // Check password
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         success: false,
-        error: "Invalid email or password" 
+        error: "Invalid email or password",
       });
     }
 
@@ -284,15 +283,14 @@ export const loginUser = async (req, res) => {
         phone: user.phone,
         address: user.address,
         role: user.role,
-        wallet_balance: user.wallet_balance
-      }
+        wallet_balance: user.wallet_balance,
+      },
     });
-
   } catch (err) {
     console.error("❌ Login error:", err);
-    return res.status(500).json({ 
+    return res.status(500).json({
       success: false,
-      error: err.message 
+      error: err.message,
     });
   }
 };
@@ -304,19 +302,16 @@ export const changePassword = async (req, res) => {
 
     // Validate input
     if (!emailOrPhone || !oldPassword || !newPassword) {
-      return res.status(400).json({ 
-        error: "Email/Phone, old password, and new password are required" 
+      return res.status(400).json({
+        error: "Email/Phone, old password, and new password are required",
       });
     }
 
     // Find user by email or phone
     const user = await prisma.user.findFirst({
       where: {
-        OR: [
-          { email: emailOrPhone },
-          { phone: emailOrPhone }
-        ]
-      }
+        OR: [{ email: emailOrPhone }, { phone: emailOrPhone }],
+      },
     });
 
     if (!user) {
@@ -331,14 +326,16 @@ export const changePassword = async (req, res) => {
 
     // Validate new password
     if (newPassword.length < 6) {
-      return res.status(400).json({ error: "New password must be at least 6 characters long" });
+      return res
+        .status(400)
+        .json({ error: "New password must be at least 6 characters long" });
     }
 
     // Hash and update password
     const hashedNewPassword = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({
       where: { user_id: user.user_id },
-      data: { password: hashedNewPassword }
+      data: { password: hashedNewPassword },
     });
 
     res.status(200).json({ message: "Password changed successfully" });
@@ -351,34 +348,34 @@ export const changePassword = async (req, res) => {
 export const forgotPassword = async (req, res) => {
   try {
     console.log("🔐 forgotPassword called with:", req.body);
-    
+
     const { email } = req.body;
-    
+
     if (!email) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Email is required" 
+        error: "Email is required",
       });
     }
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Invalid email format" 
+        error: "Invalid email format",
       });
     }
 
     // Check if user exists
     const user = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
     });
 
     if (!user) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        error: "No account found with this email" 
+        error: "No account found with this email",
       });
     }
 
@@ -392,7 +389,7 @@ export const forgotPassword = async (req, res) => {
       expiresAt,
       attempts: 0,
       type: "forgot-password",
-      payload: { email }
+      payload: { email },
     });
 
     console.log(`✅ Forgot password OTP generated for ${email}: ${code}`);
@@ -409,14 +406,13 @@ export const forgotPassword = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "OTP sent to your email. Please verify to reset your password.",
-      email: email
+      email: email,
     });
-
   } catch (err) {
     console.error("❌ forgotPassword error:", err);
-    return res.status(500).json({ 
+    return res.status(500).json({
       success: false,
-      error: err.message 
+      error: err.message,
     });
   }
 };
@@ -427,39 +423,39 @@ export const forgotPassword = async (req, res) => {
 export const verifyForgotPasswordOTP = async (req, res) => {
   try {
     console.log("🔍 verifyForgotPasswordOTP called with:", req.body);
-    
+
     const { email, code } = req.body;
 
     if (!email || !code) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Email and OTP code are required" 
+        error: "Email and OTP code are required",
       });
     }
 
     const rec = otpStore.get(email);
 
     if (!rec) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "No OTP request found. Please request a new OTP." 
+        error: "No OTP request found. Please request a new OTP.",
       });
     }
 
     // Check if this is a forgot-password OTP
     if (rec.type !== "forgot-password") {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Invalid OTP type. Please use the registration OTP endpoint." 
+        error: "Invalid OTP type. Please use the registration OTP endpoint.",
       });
     }
 
     // Check expiry
     if (rec.expiresAt < new Date()) {
       otpStore.delete(email);
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "OTP expired. Please request a new one." 
+        error: "OTP expired. Please request a new one.",
       });
     }
 
@@ -468,15 +464,15 @@ export const verifyForgotPasswordOTP = async (req, res) => {
       rec.attempts = (rec.attempts || 0) + 1;
       if (rec.attempts >= 5) {
         otpStore.delete(email);
-        return res.status(400).json({ 
+        return res.status(400).json({
           success: false,
-          error: "Too many failed attempts. Please request a new OTP." 
+          error: "Too many failed attempts. Please request a new OTP.",
         });
       }
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
         error: "Invalid OTP code",
-        attemptsLeft: 5 - rec.attempts
+        attemptsLeft: 5 - rec.attempts,
       });
     }
 
@@ -488,14 +484,13 @@ export const verifyForgotPasswordOTP = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "OTP verified successfully. You can now reset your password.",
-      email: email
+      email: email,
     });
-
   } catch (err) {
     console.error("❌ verifyForgotPasswordOTP error:", err);
-    return res.status(500).json({ 
+    return res.status(500).json({
       success: false,
-      error: err.message 
+      error: err.message,
     });
   }
 };
@@ -506,30 +501,30 @@ export const verifyForgotPasswordOTP = async (req, res) => {
 export const resetPassword = async (req, res) => {
   try {
     console.log("🔄 resetPassword called");
-    
-    const { email, newPassword,confirmPassword } = req.body;
+
+    const { email, newPassword, confirmPassword } = req.body;
 
     if (!email || !newPassword || !confirmPassword) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Email and new password confirm password are required" 
+        error: "Email and new password confirm password are required",
       });
     }
 
     // Validate password length
     if (newPassword.length < 6) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Password must be at least 6 characters long" 
+        error: "Password must be at least 6 characters long",
       });
     }
 
     // Check if OTP was verified
     const rec = otpStore.get(email);
     if (!rec || !rec.verified || rec.type !== "forgot-password") {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: "Please verify OTP first using forgot-password flow" 
+        error: "Please verify OTP first using forgot-password flow",
       });
     }
 
@@ -539,7 +534,7 @@ export const resetPassword = async (req, res) => {
     // Update password in database
     const updatedUser = await prisma.user.update({
       where: { email },
-      data: { password: hashedPassword }
+      data: { password: hashedPassword },
     });
 
     // Clear OTP data
@@ -549,22 +544,22 @@ export const resetPassword = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Password reset successfully. You can now login with your new password."
+      message:
+        "Password reset successfully. You can now login with your new password.",
     });
-
   } catch (err) {
     console.error("❌ resetPassword error:", err);
-    
+
     if (err.code === "P2025") {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        error: "User not found" 
+        error: "User not found",
       });
     }
-    
-    return res.status(500).json({ 
+
+    return res.status(500).json({
       success: false,
-      error: err.message 
+      error: err.message,
     });
   }
 };
