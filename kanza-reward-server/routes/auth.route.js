@@ -3,7 +3,7 @@ import {
   register,
   verifyOTP,
   loginUser,
- forgotPassword,
+  forgotPassword,
     verifyForgotPasswordOTP,
     resetPassword,
     changePassword
