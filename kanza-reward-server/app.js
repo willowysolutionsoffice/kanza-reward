@@ -4,7 +4,8 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import authRouter from "./routes/auth.route.js";
-import profileRoutes from "./routes/profile.route.js";
+import productRouter from "./routes/product.route.js";
+import userRouter from "./routes/profile.route.js";
 
 dotenv.config();
 
@@ -20,7 +21,8 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/auth", authRouter);
-app.use("/api/user", profileRoutes);
+app.use("/api", productRouter);
+app.use("/api/User", userRouter);
 
 const PORT = process.env.PORT || 5000;
 
