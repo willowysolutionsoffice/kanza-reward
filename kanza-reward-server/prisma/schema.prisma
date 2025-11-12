@@ -23,14 +23,27 @@ model User {
   address        String?
   role           Role    @default(user)
   wallet_balance Decimal @default(0.00) @db.Decimal(10, 2)
+  supercoin_id   String? @db.Uuid
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
 
-  supercoin_id String? @db.Uuid
-
-  created_at DateTime  @default(now())
-  updated_at DateTime  @updatedAt
   // RELATIONS
   products   Product[]
+  wallet     Wallet?      @relation("UserWallet")  // ✅ no fields/references here
 }
+
+model Wallet {
+  wallet_id          String              @id @default(uuid())
+  user_id            String              @unique @db.Uuid
+  balance            Decimal             @db.Decimal(10, 2)
+  created_at         DateTime            @default(now())
+  updated_at         DateTime            @updatedAt
+
+  // RELATIONS
+  user               User                @relation("UserWallet", fields: [user_id], references: [user_id]) // ✅ only here
+  walletTransactions WalletTransaction[]
+}
+
 
 model Product {
   product_id String  @id @default(uuid())
@@ -85,15 +98,6 @@ model Transaction {
   status               txn_status   @default(pending)
   reward_points_earned Decimal?     @db.Decimal(10, 2)
   timestamp            DateTime     @default(now())
-}
-
-model Wallet {
-  wallet_id          String              @id @default(uuid())
-  user_id            String              @db.Uuid
-  balance            Decimal             @db.Decimal(10, 2)
-  created_at         DateTime            @default(now())
-  updated_at         DateTime            @updatedAt
-  walletTransactions WalletTransaction[]
 }
 
 model WalletTransaction {
