@@ -23,7 +23,7 @@ app.get("/health", (req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api", productRouter);
-app.use("/api/User", userRouter);
+app.use("/api/user", userRouter);
 app.use("/api/payment",paymentRouter)
 
 const PORT = process.env.PORT || 5000;
