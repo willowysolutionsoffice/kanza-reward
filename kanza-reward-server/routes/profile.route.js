@@ -7,7 +7,7 @@ import {
   getUserRewards,
   getUserTransactions,
   getUserProfileDetails,
-  openUserWallet
+  
 } from "../controllers/profile.controller.js";
 
 const router = express.Router();
@@ -28,8 +28,6 @@ router.post("/wallet/add", addWalletTransaction);
 // 👛 Get Wallet + All Transactions
 router.get("/wallet/:userId", getUserWalletDetails);
 
-// 🟢 NEW — Open Wallet (Auto-create wallet if not exists)
-router.get("/wallet/open/:userId", openUserWallet);
 
 // 🎁 Get Rewards
 router.get("/rewards/:userId", getUserRewards);

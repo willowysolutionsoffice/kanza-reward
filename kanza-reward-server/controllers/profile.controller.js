@@ -190,57 +190,7 @@ export const getUserProfileDetails = async (req, res) => {
   }
 };
 
-/**
- * 🟢 GET /api/user/wallet/open/:userId
- * Open wallet from button click
- * → If wallet NOT created, create new wallet automatically
- */
-export const openUserWallet = async (req, res) => {
-    const { userId } = req.params;
-  
-    try {
-      // Check user exists
-      const user = await prisma.user.findUnique({ where: { user_id: userId } });
-      if (!user) {
-        return res.status(404).json({ error: "User not found" });
-      }
-  
-      // Check wallet exists
-      let wallet = await prisma.wallet.findUnique({
-        where: { user_id: userId },
-        include: {
-          walletTransactions: {
-            orderBy: { timestamp: "desc" }
-          }
-        }
-      });
-  
-      // If wallet does NOT exist → create it
-      if (!wallet) {
-        wallet = await prisma.wallet.create({
-          data: {
-            user_id: userId,
-            balance: 0
-          },
-          include: { walletTransactions: true }
-        });
-  
-        return res.status(201).json({
-          message: "New wallet created successfully",
-          wallet
-        });
-      }
-  
-      // If wallet exists → open it
-      res.status(200).json({
-        message: "Wallet fetched successfully",
-        wallet
-      });
-  
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
-  };
+
 // 🪙 Create wallet for user (by user action)
 export const createWalletForUser = async (req, res) => {
   const { userId } = req.params;
