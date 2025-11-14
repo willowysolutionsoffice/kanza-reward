@@ -1,3 +1,4 @@
+// --------------------- GENERATOR & DATABASE ---------------------
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,11 +8,30 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// --------------------- ENUMS ---------------------
 enum Role {
   admin
   vendor
   user
 }
+
+enum txn_status {
+  pending
+  completed
+  failed
+}
+
+enum payment_mode {
+  upi
+  wallet
+}
+
+enum wallet_txn_type {
+  credit
+  debit
+}
+
+// --------------------- MODELS ---------------------
 
 model User {
   user_id        String   @id @default(uuid()) @db.Uuid
@@ -27,24 +47,29 @@ model User {
   updated_at     DateTime @updatedAt
 
   // RELATIONS
-  products Product[]
-  wallet   Wallet? @relation("UserWallet")
+  products     Product[]
+  wallet       Wallet?       @relation("UserWallet")
+  transactions Transaction[]
 }
 
+// --------------------- WALLET ---------------------
+
 model Wallet {
-  wallet_id          String              @id @default(uuid()) @db.Uuid
-  user_id            String              @unique @db.Uuid
-  balance            Decimal             @db.Decimal(10, 2)
-  created_at         DateTime            @default(now())
-  updated_at         DateTime            @updatedAt
+  wallet_id  String   @id @default(uuid()) @db.Uuid
+  user_id    String   @unique @db.Uuid
+  balance    Decimal  @default(0.00) @db.Decimal(10, 2)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   user               User                @relation("UserWallet", fields: [user_id], references: [user_id])
   walletTransactions WalletTransaction[]
 }
 
+// --------------------- PRODUCT / STATION ---------------------
+
 model Product {
   product_id   String   @id @default(uuid()) @db.Uuid
-  user_id      String   @db.Uuid            // ✅ fixed
+  user_id      String   @db.Uuid
   name         String   @db.VarChar(255)
   address      String?
   upi_id       String?  @db.VarChar(255)
@@ -55,11 +80,14 @@ model Product {
   updated_at   DateTime @updatedAt
 
   // RELATIONS
-  vendor User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  vendor       User          @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  transactions Transaction[]
 
   @@index([user_id])
   @@index([location_lat, location_lng])
 }
+
+// --------------------- REWARD CONFIG ---------------------
 
 model Reward {
   reward_id    String   @id @default(uuid()) @db.Uuid
@@ -70,35 +98,35 @@ model Reward {
   updated_at   DateTime @updatedAt
 }
 
-enum txn_status {
-  pending
-  completed
-  failed
-}
-
-enum payment_mode {
-  upi
-  wallet
-}
+// --------------------- PAYMENTS ---------------------
 
 model Transaction {
   txn_id               String       @id @default(uuid()) @db.Uuid
-  user_id              String       @db.Uuid            // ✅ fixed
-  station_id           String       @db.Uuid            // ✅ fixed
+  user_id              String       @db.Uuid
+  station_id           String       @db.Uuid
   amount               Decimal      @db.Decimal(10, 2)
   mode                 payment_mode @default(upi)
   status               txn_status   @default(pending)
   reward_points_earned Decimal?     @db.Decimal(10, 2)
   timestamp            DateTime     @default(now())
+
+  // RELATIONS
+  user               User                @relation(fields: [user_id], references: [user_id])
+  station            Product             @relation(fields: [station_id], references: [product_id])
+  walletTransactions WalletTransaction[] //<-- one-to-many here
+
+  @@index([user_id])
+  @@index([station_id])
 }
 
 model WalletTransaction {
-  wallet_txn_id String   @id @default(uuid()) @db.Uuid
-  wallet_id     String   @db.Uuid            // ✅ fixed
-  txn_id        String?  @db.Uuid            // ✅ fixed
-  type          String   @db.VarChar(20)
-  amount        Decimal  @db.Decimal(10, 2)
-  timestamp     DateTime @default(now())
+  wallet_txn_id String          @id @default(uuid()) @db.Uuid
+  wallet_id     String          @db.Uuid
+  txn_id        String?         @db.Uuid
+  type          wallet_txn_type
+  amount        Decimal         @db.Decimal(10, 2)
+  timestamp     DateTime        @default(now())
 
-  wallet Wallet @relation(fields: [wallet_id], references: [wallet_id])
+  wallet      Wallet       @relation(fields: [wallet_id], references: [wallet_id])
+  transaction Transaction? @relation(fields: [txn_id], references: [txn_id]) // <-- now correct (many-to-one)
 }
