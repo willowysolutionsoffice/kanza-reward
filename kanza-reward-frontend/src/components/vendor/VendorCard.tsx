@@ -24,12 +24,23 @@ const VendorCard: React.FC<Props> = ({ vendor }) => {
     const confirmDelete = confirm("Are you sure you want to delete this vendor?");
     if (!confirmDelete) return;
 
-    await fetch(`http://localhost:5000/api/vendor/${vendor.user_id}`, {
-      method: "DELETE",
-    });
+    try {
+      const res = await fetch(`http://localhost:5000/api/vendor/${vendor.user_id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      
+      if (!res.ok) {
+        alert(data.error || "Failed to delete vendor");
+        return;
+      }
 
-    router.push("/vendor");
-    router.refresh();
+      router.push("/dashboard/vendor");
+      router.refresh();
+    } catch (error) {
+      console.error("Error deleting vendor:", error);
+      alert("Failed to delete vendor. Please try again.");
+    }
   };
 
   return (
@@ -48,22 +59,22 @@ const VendorCard: React.FC<Props> = ({ vendor }) => {
       {/* ACTION BUTTONS */}
       <div className="mt-6 flex gap-4">
         <button
-          onClick={() => router.push(`/vendor/edit/${vendor.user_id}`)}
-          className="px-4 py-2 bg-blue-600 text-white rounded"
+          onClick={() => router.push(`/dashboard/vendor/edit/${vendor.user_id}`)}
+          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
         >
           Edit Vendor
         </button>
 
         <button
           onClick={deleteVendor}
-          className="px-4 py-2 bg-red-600 text-white rounded"
+          className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
         >
           Delete Vendor
         </button>
 
         <button
-          onClick={() => router.push("/vendor")}
-          className="px-4 py-2 bg-gray-600 text-white rounded"
+          onClick={() => router.push("/dashboard/vendor")}
+          className="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700"
         >
           Back
         </button>

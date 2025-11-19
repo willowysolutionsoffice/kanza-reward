@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export default async function VendorPage() {
   const data = await fetchVendors();
-  const vendors = data.vendors;
+  const vendors = data.vendors || [];
 
   return (
     <div className="p-10">
@@ -12,14 +12,20 @@ export default async function VendorPage() {
         <h1 className="text-3xl font-bold">Vendor List</h1>
 
         <Link
-          href="/vendor/add"
-          className="px-4 py-2 bg-green-600 text-white rounded"
+          href="/dashboard/vendor/add"
+          className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
         >
           + Add Vendor
         </Link>
       </div>
 
-      <VendorTable vendors={vendors} />
+      {data.success === false ? (
+        <div className="p-4 bg-red-50 border border-red-200 rounded text-red-700">
+          {data.error || "Failed to load vendors"}
+        </div>
+      ) : (
+        <VendorTable vendors={vendors} />
+      )}
     </div>
   );
 }
