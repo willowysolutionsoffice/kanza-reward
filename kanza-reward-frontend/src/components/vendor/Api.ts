@@ -42,11 +42,24 @@ export async function fetchVendors(): Promise<ApiResponse<Vendor>> {
 // GET single vendor
 export async function fetchVendor(id: string): Promise<ApiResponse<Vendor>> {
   try {
-    const res = await fetch(`${API_BASE}/${id}`, { cache: "no-store" });
-    if (!res.ok) {
-      throw new Error(`Failed to fetch vendor: ${res.statusText}`);
+    if (!id) {
+      return {
+        success: false,
+        error: "Vendor ID is required",
+      };
     }
-    return await res.json();
+
+    const res = await fetch(`${API_BASE}/${id}`, { cache: "no-store" });
+    const data = await res.json();
+    
+    if (!res.ok) {
+      return {
+        success: false,
+        error: data.error || `Failed to fetch vendor: ${res.statusText}`,
+      };
+    }
+    
+    return data;
   } catch (error) {
     console.error("Error fetching vendor:", error);
     return {

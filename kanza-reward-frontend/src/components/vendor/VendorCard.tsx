@@ -1,17 +1,48 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { deleteVendor } from "./Api";
+import type { Vendor } from "./Api";
 
-interface Vendor {
-  user_id: string;
-  name: string;
-  email: string;
-  phone: string;
-  address?: string;
-  role?: string;
-  created_at?: string;
+interface DeleteModalProps {
+  isOpen: boolean;
+  vendorName: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  isDeleting: boolean;
 }
+
+const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, vendorName, onConfirm, onCancel, isDeleting }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+        <h3 className="text-xl font-bold mb-4">Delete Vendor</h3>
+        <p className="mb-6 text-gray-700">
+          Are you sure you want to delete vendor <strong>"{vendorName}"</strong>? This action cannot be undone.
+        </p>
+        <div className="flex gap-3 justify-end">
+          <button
+            onClick={onCancel}
+            disabled={isDeleting}
+            className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={isDeleting}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {isDeleting ? "Deleting..." : "Delete"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface Props {
   vendor: Vendor;
@@ -19,27 +50,38 @@ interface Props {
 
 const VendorCard: React.FC<Props> = ({ vendor }) => {
   const router = useRouter();
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const deleteVendor = async () => {
-    const confirmDelete = confirm("Are you sure you want to delete this vendor?");
-    if (!confirmDelete) return;
+  const handleDeleteClick = () => {
+    setShowDeleteModal(true);
+  };
 
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    
     try {
-      const res = await fetch(`http://localhost:5000/api/vendor/${vendor.user_id}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
+      const result = await deleteVendor(vendor.user_id);
       
-      if (!res.ok) {
-        alert(data.error || "Failed to delete vendor");
-        return;
+      if (result.success) {
+        router.push("/dashboard/vendor");
+        router.refresh();
+      } else {
+        alert(result.error || "Failed to delete vendor");
+        setIsDeleting(false);
+        setShowDeleteModal(false);
       }
-
-      router.push("/dashboard/vendor");
-      router.refresh();
     } catch (error) {
       console.error("Error deleting vendor:", error);
       alert("Failed to delete vendor. Please try again.");
+      setIsDeleting(false);
+      setShowDeleteModal(false);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    if (!isDeleting) {
+      setShowDeleteModal(false);
     }
   };
 
@@ -49,7 +91,7 @@ const VendorCard: React.FC<Props> = ({ vendor }) => {
 
       <p><strong>Email:</strong> {vendor.email}</p>
       <p><strong>Phone:</strong> {vendor.phone}</p>
-      <p><strong>Address:</strong> {vendor.address}</p>
+      <p><strong>Address:</strong> {vendor.address || "N/A"}</p>
       <p><strong>Role:</strong> {vendor.role}</p>
       <p>
         <strong>Created:</strong>{" "}
@@ -66,7 +108,7 @@ const VendorCard: React.FC<Props> = ({ vendor }) => {
         </button>
 
         <button
-          onClick={deleteVendor}
+          onClick={handleDeleteClick}
           className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
         >
           Delete Vendor
@@ -79,6 +121,14 @@ const VendorCard: React.FC<Props> = ({ vendor }) => {
           Back
         </button>
       </div>
+
+      <DeleteModal
+        isOpen={showDeleteModal}
+        vendorName={vendor.name}
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };

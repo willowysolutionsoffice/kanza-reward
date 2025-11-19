@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { fetchVendor, updateVendor, Vendor } from "@/components/vendor/Api";
 
-export default function EditVendor({ params }: { params: { vendorId: string } }) {
-  const { vendorId } = params;
+export default function EditVendor() {
+  const params = useParams();
+  const vendorId = params?.vendorId as string;
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -20,6 +21,12 @@ export default function EditVendor({ params }: { params: { vendorId: string } })
   const router = useRouter();
 
   useEffect(() => {
+    if (!vendorId) {
+      setError("Vendor ID is missing");
+      setLoading(false);
+      return;
+    }
+
     const loadVendor = async () => {
       try {
         const result = await fetchVendor(vendorId);
@@ -29,7 +36,7 @@ export default function EditVendor({ params }: { params: { vendorId: string } })
             name: result.vendor.name || "",
             email: result.vendor.email || "",
             phone: result.vendor.phone || "",
-            address: result.vendor.address || "",
+            address: result.vendor.address ?? "",
           });
         } else {
           setError(result.error || "Failed to load vendor");
