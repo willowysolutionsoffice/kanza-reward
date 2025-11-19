@@ -422,8 +422,8 @@ export default function ProductFormDialog({
       setVendorsError(null);
 
       try {
-        console.log("Fetching vendors from /api/vendors...");
-        const res = await fetch("/api/vendors", { 
+        console.log("Fetching vendors from /api/vendor...");
+        const res = await fetch("/api/vendor", { 
           signal: abort.signal,
           credentials: 'include',
         });
