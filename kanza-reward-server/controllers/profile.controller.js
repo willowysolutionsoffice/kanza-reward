@@ -2,6 +2,37 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 /**
+ * 👥 GET /api/user
+ * Fetch all users 
+ */
+export const getAllUsers = async (req, res) => {
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: { created_at: "desc" },
+      select: {
+        user_id: true,
+        name: true,
+        email: true,
+        phone: true,
+        address: true,
+        role: true,
+        created_at: true,
+        // add more fields if needed
+      },
+    });
+
+    return res.status(200).json({
+      message: "Users retrieved successfully",
+      data: users,
+    });
+  } catch (error) {
+    console.error("getAllUsers Error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+
+/**
  * 🧍‍♂ PUT /api/user/profile/:userId
  * Update user profile details
  */

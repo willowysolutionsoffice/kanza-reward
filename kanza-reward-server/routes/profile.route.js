@@ -7,10 +7,13 @@ import {
   getUserRewards,
   getUserTransactions,
   getUserProfileDetails,
+   getAllUsers,
   
 } from "../controllers/profile.controller.js";
 
 const router = express.Router();
+// 👤 Get all users
+router.get("/", getAllUsers);
 
 
 // 🧍‍♂ Update Profile
