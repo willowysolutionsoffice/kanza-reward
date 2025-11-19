@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deleteVendor } from "./Api";
 
@@ -99,11 +100,6 @@ const VendorTable: React.FC<Props> = ({ vendors }) => {
     router.push(`/dashboard/vendor/edit/${vendorId}`);
   };
 
-  const handleViewDetails = (vendorId: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent row click
-    router.push(`/dashboard/vendor/${vendorId}`);
-  };
-
   if (!vendors || vendors.length === 0) {
     return (
       <div className="p-8 text-center text-gray-500">
@@ -137,8 +133,8 @@ const VendorTable: React.FC<Props> = ({ vendors }) => {
               <td className="p-3">{v.address || "N/A"}</td>
               <td className="p-3">
                 <div className="flex gap-2">
-                  <button
-                    onClick={(e) => handleViewDetails(v.user_id, e)}
+                  <Link
+                    href={`/dashboard/vendor/${v.user_id}`}
                     className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition-colors flex items-center gap-1"
                     title="View vendor details"
                   >
@@ -162,7 +158,7 @@ const VendorTable: React.FC<Props> = ({ vendors }) => {
                       />
                     </svg>
                     View
-                  </button>
+                  </Link>
                   <button
                     onClick={(e) => handleEdit(v.user_id, e)}
                     className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors"
