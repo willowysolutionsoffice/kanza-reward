@@ -7,7 +7,7 @@ import authRouter from "./routes/auth.route.js";
 import productRouter from "./routes/product.route.js";
 import userRouter from "./routes/profile.route.js";
 import paymentRouter from "./routes/payment.route.js";
-import vendorRouter from "./routes/vendor.route.js"; 
+import vendorRouter from "./routes/vendor.route.js";
 
 dotenv.config();
 
@@ -26,7 +26,7 @@ app.use("/api/auth", authRouter);
 app.use("/api", productRouter);
 app.use("/api/user", userRouter);
 app.use("/api/payment",paymentRouter)
-app.use("/api/vendors", vendorRouter);
+app.use("/api/vendor",vendorRouter)
 
 const PORT = process.env.PORT || 5000;
 

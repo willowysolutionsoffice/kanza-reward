@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  createVendor,
   getAllVendors,
   getVendorById,
   updateVendor,
@@ -7,6 +8,9 @@ import {
 } from "../controllers/vendor.controller.js";
 
 const router = express.Router();
+
+// POST create vendor
+router.post("/", createVendor);
 
 // GET all vendors
 router.get("/", getAllVendors);
