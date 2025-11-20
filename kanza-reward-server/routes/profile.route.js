@@ -8,12 +8,22 @@ import {
   getUserTransactions,
   getUserProfileDetails,
    getAllUsers,
+   blockUser,
+  deleteUser
   
 } from "../controllers/profile.controller.js";
 
 const router = express.Router();
 // 👤 Get all users
 router.get("/", getAllUsers);
+
+// 🔒 Block / Unblock User
+// PUT /api/user/block/:userId
+router.put("/block/:userId", blockUser);
+
+// 🗑️ Delete User (hard delete)
+// DELETE /api/user/:userId
+router.delete("/:userId", deleteUser);
 
 
 // 🧍‍♂ Update Profile

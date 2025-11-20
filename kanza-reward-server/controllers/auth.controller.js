@@ -190,6 +190,7 @@ export const verifyOTP = async (req, res) => {
         role: true,
         wallet_balance: true,
         created_at: true,
+        isBlocked: true, 
       },
     });
 
@@ -284,6 +285,7 @@ export const loginUser = async (req, res) => {
         address: user.address,
         role: user.role,
         wallet_balance: user.wallet_balance,
+        isBlocked: user.isBlocked,
       },
     });
   } catch (err) {

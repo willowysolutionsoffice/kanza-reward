@@ -9,7 +9,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -30,6 +29,7 @@ export type User = {
   address?: string | null;
   role?: string | null;
   created_at?: string | Date | null;
+  isBlocked?: boolean;
   // add any other fields you have if needed
 };
 
@@ -85,50 +85,128 @@ export const columns: ColumnDef<User>[] = [
       );
     },
   },
+
+  // Optional status column to show Blocked state
+  {
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const isBlocked = !!row.original.isBlocked;
+      return isBlocked ? (
+        <Badge variant="destructive">Blocked</Badge>
+      ) : (
+        <Badge variant="outline">Active</Badge>
+      );
+    },
+  },
+
+  // Actions column: View (dialog) + Block + Delete
   {
     id: "actions",
     header: "Actions",
     cell: ({ row }) => {
       const user = row.original;
 
+      const handleBlock = async () => {
+        const confirmed = confirm(
+          `${user.isBlocked ? "Unblock" : "Block"} ${user.name}?`
+        );
+        if (!confirmed) return;
+
+        try {
+          // Toggle: if user.isBlocked true -> send false, otherwise true
+          const newBlockedState = !Boolean(user.isBlocked);
+
+          const res = await fetch(`/api/user/block/${user.user_id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ isBlocked: newBlockedState }),
+          });
+
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(text || "Failed to update block status");
+          }
+
+          const json = await res.json();
+          alert(json?.message ?? "Block status updated");
+
+          // notify other parts of the app (parent can listen and refresh)
+          window.dispatchEvent(
+            new CustomEvent("user-updated", {
+              detail: { userId: user.user_id, isBlocked: newBlockedState },
+            })
+          );
+        } catch (err) {
+          console.error("handleBlock error:", err);
+          alert("Something went wrong while updating block status");
+        }
+      };
+
+      const handleDelete = async () => {
+        const confirmed = confirm(`Permanently delete ${user.name}? This cannot be undone.`);
+        if (!confirmed) return;
+
+        try {
+          const res = await fetch(`/api/user/${user.user_id}`, {
+            method: "DELETE",
+          });
+
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(text || "Failed to delete user");
+          }
+
+          const json = await res.json();
+          alert(json?.message ?? "User deleted");
+
+          // notify parent / other components
+          window.dispatchEvent(
+            new CustomEvent("user-deleted", { detail: { userId: user.user_id } })
+          );
+        } catch (err) {
+          console.error("handleDelete error:", err);
+          alert("Something went wrong while deleting user");
+        }
+      };
+
       return (
         <Dialog>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-8 w-8 p-0"
-              >
+              <Button variant="ghost" className="h-8 w-8 p-0">
                 <span className="sr-only">Open menu</span>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end">
-              
-
-              {/* Only view for now (no delete / block yet) */}
+              {/* View */}
               <DialogTrigger asChild>
-                <DropdownMenuItem>View profile</DropdownMenuItem>
+                <DropdownMenuItem>View Profile</DropdownMenuItem>
               </DialogTrigger>
 
-              {/* later you can add:
-              <DropdownMenuItem className="text-red-600">
-                Block user
+              {/* Block / Unblock */}
+              <DropdownMenuItem
+                className={user.isBlocked ? "text-green-600" : "text-red-600"}
+                onClick={handleBlock}
+              >
+                {user.isBlocked ? "Unblock User" : "Block User"}
               </DropdownMenuItem>
-              */}
+
+              {/* Delete */}
+              <DropdownMenuItem className="text-red-600" onClick={handleDelete}>
+                Delete User
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
           <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle>User profile</DialogTitle>
-              <DialogDescription>
-                Basic details of the selected user.
-              </DialogDescription>
+              <DialogTitle>User Profile</DialogTitle>
+              <DialogDescription>Basic details of the selected user.</DialogDescription>
             </DialogHeader>
 
-            {/* View-only profile content */}
             <UserProfileView user={user} />
           </DialogContent>
         </Dialog>

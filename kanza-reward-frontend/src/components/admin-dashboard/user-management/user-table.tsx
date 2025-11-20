@@ -28,48 +28,113 @@ import { columns, User } from "./user-columns";
 export function UserTable() {
   const [data, setData] = React.useState<User[]>([]);
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
+  const [columnFilters, setColumnFilters] =
+    React.useState<ColumnFiltersState>([]);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
-  // 🔹 Fetch users from /api/user
+  // fetchUsers is stable (useCallback) so listeners can call it
+  const fetchUsers = React.useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const res = await fetch("/api/user", {
+        method: "GET",
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch users");
+      }
+
+      const json = await res.json();
+
+      // Support both: [ ...users ] OR { data: [ ...users ] }
+      const users = (Array.isArray(json) ? json : json.data) as User[];
+
+      setData(users || []);
+    } catch (err: unknown) {
+      console.error("Error loading users:", err);
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError(String(err) || "Failed to load users");
+      }
+      setData([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // initial load + event listeners for updates/deletes
   React.useEffect(() => {
-    const fetchUsers = async () => {
+    fetchUsers();
+
+    const handleUserUpdated = (e: Event) => {
       try {
-        setIsLoading(true);
-        setError(null);
+        // event.detail can be any shape; support multiple possible payloads:
+        // { userId, isBlocked }  OR  { user } (updated user object)
+        // The app dispatches: { userId, isBlocked } in your code.
+        // Be defensive: parse detail if present.
+        
+        const detail = (e as CustomEvent)?.detail ?? null;
 
-        const res = await fetch("/api/user", {
-          method: "GET",
-        });
+        if (!detail) return;
 
-        if (!res.ok) {
-          throw new Error("Failed to fetch users");
+        // If the API returned a full user object
+        const updatedUser: Partial<User> | null =
+          detail.user ??
+          (detail.updatedUser ? detail.updatedUser : null) ??
+          null;
+
+        if (updatedUser?.user_id) {
+          setData((prev) =>
+            prev.map((u) => (u.user_id === updatedUser.user_id ? { ...u, ...updatedUser } : u))
+          );
+          return;
         }
 
-        const json = await res.json();
+        // Otherwise expect { userId, isBlocked } shape
+        const userId = detail.userId ?? detail.user_id ?? detail.id;
+        const isBlocked = typeof detail.isBlocked !== "undefined" ? detail.isBlocked : undefined;
 
-        // Support both: [ ...users ] OR { data: [ ...users ] }
-        const users = (Array.isArray(json) ? json : json.data) as User[];
+        if (!userId) return;
 
-        setData(users || []);
-      } catch (err: unknown) {
-          console.error("Error loading users:", err);
-          if (err instanceof Error) {
-            setError(err.message);
-          } else {
-            setError(String(err) || "Failed to load users");
-          }
-          setData([]);
-        } finally {
-          setIsLoading(false);
+        if (typeof isBlocked !== "undefined") {
+          setData((prev) => prev.map((u) => (u.user_id === userId ? { ...u, isBlocked } : u)));
+        } else {
+          // If only userId provided, it's safer to refetch to get canonical record
+          fetchUsers();
         }
+      } catch (err) {
+        console.error("handleUserUpdated error:", err);
+      }
     };
 
-    fetchUsers();
-  }, []);
+    const handleUserDeleted = (e: Event) => {
+      try {
+        
+        const detail = (e as CustomEvent)?.detail ?? null;
+        const userId = detail?.userId ?? detail?.user_id ?? null;
+        if (!userId) {
+          // fallback: refetch
+          fetchUsers();
+          return;
+        }
+        setData((prev) => prev.filter((u) => u.user_id !== userId));
+      } catch (err) {
+        console.error("handleUserDeleted error:", err);
+      }
+    };
+
+    window.addEventListener("user-updated", handleUserUpdated);
+    window.addEventListener("user-deleted", handleUserDeleted);
+
+    return () => {
+      window.removeEventListener("user-updated", handleUserUpdated);
+      window.removeEventListener("user-deleted", handleUserDeleted);
+    };
+  }, [fetchUsers]);
 
   const table = useReactTable({
     data,
@@ -98,20 +163,14 @@ export function UserTable() {
           <Input
             placeholder="Search by name..."
             value={(nameColumn?.getFilterValue() as string) ?? ""}
-            onChange={(event) =>
-              nameColumn?.setFilterValue(event.target.value)
-            }
+            onChange={(event) => nameColumn?.setFilterValue(event.target.value)}
             className="h-9 w-[200px]"
           />
         </div>
       </div>
 
       {/* Error message */}
-      {error && (
-        <p className="text-sm text-red-500">
-          {error}
-        </p>
-      )}
+      {error && <p className="text-sm text-red-500">{error}</p>}
 
       {/* Table */}
       <div className="rounded-md border">
@@ -123,10 +182,7 @@ export function UserTable() {
                   <TableHead key={header.id} className="whitespace-nowrap">
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                      : flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 ))}
               </TableRow>
@@ -145,16 +201,10 @@ export function UserTable() {
               </TableRow>
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
+                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id} className="align-middle">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -176,8 +226,7 @@ export function UserTable() {
       {/* Pagination */}
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
-          {table.getPageCount() || 1}
+          Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
         </p>
 
         <div className="flex items-center gap-2">

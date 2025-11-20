@@ -272,3 +272,86 @@ export const createWalletForUser = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+/**
+ * 🔒 PUT /api/user/block/:userId
+ * Block or unblock a user. Body: { isBlocked: boolean } (defaults to true)
+ */
+export const blockUser = async (req, res) => {
+  const { userId } = req.params;
+  // prefer explicit boolean from body, otherwise default to true (block)
+  const { isBlocked } = req.body ?? {};
+  const setBlocked = typeof isBlocked === "boolean" ? isBlocked : true;
+
+  try {
+    const existingUser = await prisma.user.findUnique({
+      where: { user_id: userId },
+    });
+
+    if (!existingUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const updated = await prisma.user.update({
+      where: { user_id: userId },
+      data: { isBlocked: setBlocked },
+      select: {
+        user_id: true,
+        name: true,
+        email: true,
+        isBlocked: true,
+      },
+    });
+
+    return res.status(200).json({
+      message: setBlocked ? "User blocked successfully" : "User unblocked successfully",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("blockUser Error:", error);
+    // Prisma record not found code
+    if (error?.code === "P2025") {
+      return res.status(404).json({ error: "User not found" });
+    }
+    return res.status(500).json({ error: error.message || "Server error" });
+  }
+};
+
+/**
+ * 🗑️ DELETE /api/user/:userId
+ * Permanently delete a user (hard delete). Ensure you want this behaviour before enabling.
+ */
+export const deleteUser = async (req, res) => {
+  const { userId } = req.params;
+
+  try {
+    // optional: check existence first for nicer error message
+    const existingUser = await prisma.user.findUnique({
+      where: { user_id: userId },
+    });
+
+    if (!existingUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const deleted = await prisma.user.delete({
+      where: { user_id: userId },
+      select: {
+        user_id: true,
+        name: true,
+        email: true,
+      },
+    });
+
+    return res.status(200).json({
+      message: "User deleted successfully",
+      data: deleted,
+    });
+  } catch (error) {
+    console.error("deleteUser Error:", error);
+    if (error?.code === "P2025") {
+      return res.status(404).json({ error: "User not found" });
+    }
+    // If there are FK constraints you may get another Prisma error; return 500 for that
+    return res.status(500).json({ error: error.message || "Server error" });
+  }
+};
