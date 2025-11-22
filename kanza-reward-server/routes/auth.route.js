@@ -7,6 +7,9 @@ import {
   verifyForgotPasswordOTP,
   resetPassword,
   changePassword,
+  getUserProfile,        
+  updateUserProfile,     
+  authenticateToken,    
 } from "../controllers/auth.controller.js";
 
 const router = express.Router();
@@ -23,5 +26,11 @@ router.post("/reset-password", resetPassword); // Step 3: Set new password
 // Login
 router.post("/login", loginUser);
 router.post("/change-password", changePassword);
+
+
+// User Profile (NEW)
+router.get("/profile", authenticateToken, getUserProfile);
+router.put("/profile", authenticateToken, updateUserProfile);
+
 
 export default router;

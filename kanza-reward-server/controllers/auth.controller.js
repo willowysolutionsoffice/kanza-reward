@@ -232,7 +232,7 @@ export const verifyOTP = async (req, res) => {
 };
 
 // ============================================
-// LOGIN
+// LOGIN (updated: role-based redirect target)
 // ============================================
 export const loginUser = async (req, res) => {
   try {
@@ -273,10 +273,16 @@ export const loginUser = async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    // Decide redirect target based on role
+    let redirectTo = "/dashboard"; // default for normal users
+    if (user.role === "admin") redirectTo = "/dashboard";
+    else if (user.role === "vendor") redirectTo = "/vendor";
+
     return res.status(200).json({
       success: true,
       message: "Login successful",
       token,
+      redirectTo, // <-- front-end should use this to navigate
       user: {
         user_id: user.user_id,
         name: user.name,
@@ -340,7 +346,10 @@ export const changePassword = async (req, res) => {
       data: { password: hashedNewPassword },
     });
 
-    res.status(200).json({ message: "Password changed successfully" });
+    res.status(200).json({ 
+  success: true,
+  message: "Password changed successfully" 
+});
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -564,4 +573,153 @@ export const resetPassword = async (req, res) => {
       error: err.message,
     });
   }
+};
+// ============================================
+// GET USER PROFILE
+// ============================================
+export const getUserProfile = async (req, res) => {
+  try {
+    const userId = req.user.userId; // From JWT token
+
+    const user = await prisma.user.findUnique({
+      where: { user_id: userId },
+      select: {
+        user_id: true,
+        name: true,
+        email: true,
+        phone: true,
+        address: true,
+        role: true,
+        wallet_balance: true,
+        created_at: true,
+        isBlocked: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      user,
+    });
+  } catch (err) {
+    console.error("❌ Get profile error:", err);
+    return res.status(500).json({
+      success: false,
+      error: err.message,
+    });
+  }
+};
+
+// ============================================
+// UPDATE USER PROFILE
+// ============================================
+export const updateUserProfile = async (req, res) => {
+  try {
+    const userId = req.user.userId; // From JWT token
+    const { name, phone, address } = req.body;
+
+    // Validate required fields
+    if (!name || !phone) {
+      return res.status(400).json({
+        success: false,
+        error: "Name and phone are required",
+      });
+    }
+
+    // Check if phone is already used by another user
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        phone,
+        NOT: {
+          user_id: userId,
+        },
+      },
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        error: "Phone number is already in use by another account",
+      });
+    }
+
+    // Update user
+    const updatedUser = await prisma.user.update({
+      where: { user_id: userId },
+      data: {
+        name,
+        phone,
+        address: address || null,
+      },
+      select: {
+        user_id: true,
+        name: true,
+        email: true,
+        phone: true,
+        address: true,
+        role: true,
+        wallet_balance: true,
+        created_at: true,
+        isBlocked: true,
+      },
+    });
+
+    console.log(`✅ Profile updated for user: ${updatedUser.email}`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      user: updatedUser,
+    });
+  } catch (err) {
+    console.error("❌ Update profile error:", err);
+
+    if (err.code === "P2025") {
+      return res.status(404).json({
+        success: false,
+        error: "User not found",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      error: err.message,
+    });
+  }
+};
+
+// ============================================
+// JWT AUTHENTICATION MIDDLEWARE
+// ============================================
+export const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: "Access token required",
+    });
+  }
+
+  jwt.verify(
+    token,
+    process.env.JWT_SECRET || "dev_secret_change_me",
+    (err, user) => {
+      if (err) {
+        return res.status(403).json({
+          success: false,
+          error: "Invalid or expired token",
+        });
+      }
+      req.user = user;
+      next();
+    }
+  );
 };
