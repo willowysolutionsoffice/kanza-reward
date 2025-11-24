@@ -20,7 +20,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/vendor/products", label: "Products", icon: Activity },
   { href: "/vendor/Transactions", label: "Transactions", icon: FileText },
-  { href: "/vendor/Rewards", label: "Rewards", icon: FileText },
+  { href: "/vendor/reward", label: "Rewards", icon: FileText },
   { href: "/vendor/settings", label: "Settings", icon: Settings },
 ]
 

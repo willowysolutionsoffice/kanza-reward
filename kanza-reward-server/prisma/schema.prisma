@@ -51,6 +51,7 @@ model User {
   products     Product[]
   wallet       Wallet?       @relation("UserWallet")
   transactions Transaction[]
+  vendorRewards  Reward[]      @relation("VendorRewards")
 }
 
 // --------------------- WALLET ---------------------
@@ -83,6 +84,7 @@ model Product {
   // RELATIONS
   vendor       User          @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
   transactions Transaction[]
+  rewards      Reward[]   
 
   @@index([user_id])
   @@index([location_lat, location_lng])
@@ -90,21 +92,30 @@ model Product {
 
 // --------------------- REWARD CONFIG ---------------------
 
+// --------------------- REWARD CONFIG ---------------------
+
 model Reward {
   reward_id    String   @id @default(uuid()) @db.Uuid
-  station_id   String   @db.Uuid
+  product_id   String   @db.Uuid
   vendor_id    String   @db.Uuid
   limit_amount Decimal  @db.Decimal(10, 2)
+  percentage   Decimal  @db.Decimal(5, 2)
   created_at   DateTime @default(now())
   updated_at   DateTime @updatedAt
-}
 
+  // Add these relations
+  product Product @relation(fields: [product_id], references: [product_id], onDelete: Cascade)
+  vendor  User    @relation("VendorRewards", fields: [vendor_id], references: [user_id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@index([vendor_id])
+}
 // --------------------- PAYMENTS ---------------------
 
 model Transaction {
   txn_id               String       @id @default(uuid()) @db.Uuid
   user_id              String       @db.Uuid
-  station_id           String       @db.Uuid
+  product_id           String       @db.Uuid
   amount               Decimal      @db.Decimal(10, 2)
   mode                 payment_mode @default(upi)
   status               txn_status   @default(pending)
@@ -113,11 +124,11 @@ model Transaction {
 
   // RELATIONS
   user               User                @relation(fields: [user_id], references: [user_id])
-  station            Product             @relation(fields: [station_id], references: [product_id])
+  station            Product             @relation(fields: [product_id], references: [product_id])
   walletTransactions WalletTransaction[] //<-- one-to-many here
 
   @@index([user_id])
-  @@index([station_id])
+  @@index([product_id])
 }
 
 model WalletTransaction {

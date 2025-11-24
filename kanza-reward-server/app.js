@@ -8,6 +8,7 @@ import productRouter from "./routes/product.route.js";
 import userRouter from "./routes/profile.route.js";
 import paymentRouter from "./routes/payment.route.js";
 import vendorRouter from "./routes/vendor.route.js";
+import rewardRouter from "./routes/reward.route.js";
 
 dotenv.config();
 
@@ -27,6 +28,7 @@ app.use("/api", productRouter);
 app.use("/api/user", userRouter);
 app.use("/api/payment",paymentRouter)
 app.use("/api/vendor",vendorRouter)
+app.use("/api/rewards", rewardRouter);
 
 const PORT = process.env.PORT || 5000;
 
