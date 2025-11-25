@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createVendor } from "@/components/vendor/Api";
+import { createVendor } from "@/components/admin-dashboard/vendor/Api";
 
 export default function AddVendor() {
   const [values, setValues] = useState({

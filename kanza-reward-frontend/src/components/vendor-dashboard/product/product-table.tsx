@@ -12,6 +12,7 @@ import {
 import { columns as baseColumns, Product as ColumnProduct } from "./product-columns";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -23,7 +24,6 @@ import {
 
 import ProductDialogForm from "./product-dialogform";
 import DeleteProductDialog from "./delete-product";
-import { useRouter } from "next/navigation";
 
 import {
   Dialog,
@@ -34,10 +34,11 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
-type Product = ColumnProduct & { created_at?: string | number | null }; // inline alias for clarity
+type Product = ColumnProduct & { created_at?: string | number | null };
+
+const PAGE_SIZE = 10;
 
 export default function ProductTable(): JSX.Element {
-  const router = useRouter();
   const [data, setData] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -47,61 +48,66 @@ export default function ProductTable(): JSX.Element {
   const [openDelete, setOpenDelete] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<Product | null>(null);
 
-  // NEW: details dialog state
   const [openDetails, setOpenDetails] = useState<boolean>(false);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
 
-  const columns = useMemo(() => baseColumns as ColumnDef<Product>[], []);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [pageIndex, setPageIndex] = useState<number>(0);
 
-  // Read current user from localStorage (login stored it earlier)
+  const columns = useMemo(() => baseColumns as ColumnDef<Product>[], [baseColumns]);
+
+  // Safe typed current user reader
   function getCurrentUser(): { user_id?: string; role?: string; name?: string } | null {
     try {
-      const s = typeof window !== "undefined" ? localStorage.getItem("user") : null;
+      if (typeof window === "undefined") return null;
+      const s = localStorage.getItem("user");
       return s ? JSON.parse(s) : null;
     } catch {
       return null;
     }
   }
 
+  // Fetch products once
   async function fetchProducts(): Promise<void> {
     setLoading(true);
     try {
-      // fetch all products from backend (we're not changing backend)
       const res = await fetch("/api/products");
       const json = await res.json();
       const all = Array.isArray(json) ? (json as Product[]) : [];
 
       const currentUser = getCurrentUser();
       if (currentUser?.role === "vendor" && currentUser.user_id) {
-        // Client-side filter: keep only products belonging to this vendor
-        const filtered = all.filter((p) => p.user_id === currentUser.user_id);
-        setData(filtered);
+        const filteredByVendor = all.filter((p) => p.user_id === currentUser.user_id);
+        setData(filteredByVendor);
       } else {
-        // admin or anonymous: show all
         setData(all);
       }
-    } catch (err) {
-      console.error("fetchProducts:", err);
+    } catch (error) {
+      // keep console statement for debugging; acceptable in most ESLint configs
+      // if you want to remove it, replace with a noop.
+      // eslint-disable-next-line no-console
+      console.error("fetchProducts error:", error);
       setData([]);
     } finally {
       setLoading(false);
+      setPageIndex(0);
     }
   }
 
   useEffect(() => {
-    fetchProducts();
+    void fetchProducts();
+    // fetchProducts intentionally run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Listen for actions, but enforce owner-only edit/delete client-side
+  // Register global custom events once
   useEffect(() => {
     const onEdit = (e: Event) => {
       const ev = e as CustomEvent<{ product: Product }>;
       const product = ev.detail.product;
       const currentUser = getCurrentUser();
 
-      // Only allow vendor owner or assume admin (if role !== 'vendor') to edit
       if (currentUser?.role === "vendor" && product.user_id !== currentUser.user_id) {
-        // ignore; not owner
         return;
       }
 
@@ -114,7 +120,6 @@ export default function ProductTable(): JSX.Element {
       const product = ev.detail.product;
       const currentUser = getCurrentUser();
 
-      // Only allow vendor owner or admin to delete
       if (currentUser?.role === "vendor" && product.user_id !== currentUser.user_id) {
         return;
       }
@@ -125,7 +130,6 @@ export default function ProductTable(): JSX.Element {
 
     const onView = (e: Event) => {
       const ev = e as CustomEvent<{ product: Product }>;
-      // Show details modal for any product
       setDetailProduct(ev.detail.product);
       setOpenDetails(true);
     };
@@ -139,16 +143,62 @@ export default function ProductTable(): JSX.Element {
       window.removeEventListener("product:delete", onDelete);
       window.removeEventListener("product:view", onView);
     };
-  }, [router]);
+  }, []);
+
+  // Robust search: handles vendor as object, string, or missing
+  const filtered = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return data;
+
+    return data.filter((p) => {
+      let vendorText = "";
+      if (typeof p.vendor === "string") {
+        vendorText = p.vendor;
+      } else if (p.vendor && typeof p.vendor === "object") {
+        const vendorObj = p.vendor as { user_id?: string; name?: string };
+        vendorText = vendorObj.name ?? vendorObj.user_id ?? "";
+      } else {
+        vendorText = p.user_id ?? "";
+      }
+
+      const fields = [
+        p.name ?? "",
+        vendorText,
+        p.address ?? "",
+        p.upi_id ?? "",
+        p.qr_code ?? "",
+        p.user_id ?? "",
+      ]
+        .map((f) => String(f).toLowerCase())
+        .join(" ");
+
+      return fields.includes(query);
+    });
+  }, [data, searchQuery]);
+
+  // Pagination computations
+  const totalItems = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+
+  useEffect(() => {
+    if (pageIndex >= totalPages) {
+      setPageIndex(Math.max(0, totalPages - 1));
+    }
+  }, [pageIndex, totalPages]);
+
+  const pageData = useMemo(() => {
+    const start = pageIndex * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, pageIndex]);
 
   const table = useReactTable({
-    data,
+    data: pageData,
     columns,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
 
-  // Inline Details dialog UI (no separate file)
+  // Details dialog component (defined inside to access Product type)
   function ProductDetailsDialog({
     open,
     onOpenChange,
@@ -158,14 +208,22 @@ export default function ProductTable(): JSX.Element {
     onOpenChange: (v: boolean) => void;
     product: Product | null;
   }): JSX.Element {
+    const createdText = (() => {
+      const created = product?.created_at;
+      return created ? new Date(created).toLocaleString() : "—";
+    })();
+
+    const vendorLabel =
+      typeof product?.vendor === "string"
+        ? product.vendor
+        : product?.vendor?.name ?? product?.user_id ?? "—";
+
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Product details</DialogTitle>
-            <DialogDescription>
-              Read-only view of product information.
-            </DialogDescription>
+            <DialogDescription>Read-only view of product information.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2">
@@ -176,7 +234,7 @@ export default function ProductTable(): JSX.Element {
 
             <div>
               <h3 className="text-sm font-medium">Vendor</h3>
-              <p className="text-sm">{product?.vendor?.name ?? product?.user_id ?? "—"}</p>
+              <p className="text-sm">{vendorLabel}</p>
             </div>
 
             <div>
@@ -213,17 +271,25 @@ export default function ProductTable(): JSX.Element {
 
             <div>
               <h3 className="text-sm font-medium">Created at</h3>
-              <p className="text-sm">{(() => { const created = product?.created_at; return created ? new Date(created).toLocaleString() : "—"; })()}</p>
+              <p className="text-sm">{createdText}</p>
             </div>
           </div>
 
           <DialogFooter className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>Close</Button>
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+              Close
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     );
   }
+
+  // typed change handler for the Input
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    setSearchQuery(e.currentTarget.value);
+    setPageIndex(0);
+  };
 
   return (
     <div className="p-4">
@@ -237,6 +303,19 @@ export default function ProductTable(): JSX.Element {
         >
           Add Product
         </Button>
+      </div>
+
+      {/* Search only */}
+      <div className="mb-4 flex items-center gap-2">
+        <Input
+          value={searchQuery}
+          onChange={handleSearchChange}
+          placeholder="Search product, address"
+          aria-label="Search products"
+        />
+        <div className="ml-auto text-sm text-muted-foreground">
+          {loading ? "Loading..." : `${totalItems} result${totalItems === 1 ? "" : "s"}`}
+        </div>
       </div>
 
       <div className="border rounded-md">
@@ -260,7 +339,7 @@ export default function ProductTable(): JSX.Element {
               <TableRow>
                 <TableCell colSpan={columns.length}>Loading...</TableCell>
               </TableRow>
-            ) : data.length === 0 ? (
+            ) : pageData.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={columns.length}>No products found.</TableCell>
               </TableRow>
@@ -279,6 +358,25 @@ export default function ProductTable(): JSX.Element {
         </Table>
       </div>
 
+      {/* Simple Pagination (Prev / Next + indicator) */}
+      <div className="flex items-center justify-between mt-3">
+        <div className="text-sm">
+          Page {pageIndex + 1} of {totalPages}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button onClick={() => setPageIndex((p) => Math.max(0, p - 1))} disabled={pageIndex === 0}>
+            Prev
+          </Button>
+          <Button
+            onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
+            disabled={pageIndex >= totalPages - 1}
+          >
+            Next 
+          </Button>
+        </div>
+      </div>
+
       <ProductDialogForm
         open={openForm}
         onOpenChange={(v) => {
@@ -289,7 +387,7 @@ export default function ProductTable(): JSX.Element {
         onSaved={() => {
           setOpenForm(false);
           setEditing(null);
-          fetchProducts();
+          void fetchProducts();
         }}
       />
 
@@ -303,11 +401,10 @@ export default function ProductTable(): JSX.Element {
         onDeleted={() => {
           setOpenDelete(false);
           setDeleting(null);
-          fetchProducts();
+          void fetchProducts();
         }}
       />
 
-      {/* Details dialog in same file */}
       <ProductDetailsDialog
         open={openDetails}
         onOpenChange={(v) => {

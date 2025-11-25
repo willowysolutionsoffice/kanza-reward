@@ -6,8 +6,10 @@ import {
   flexRender,
   getSortedRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   SortingState,
   ColumnFiltersState,
+  Row,
 } from "@tanstack/react-table";
 import { Product, makeProductColumns } from "./product-columns";
 import {
@@ -165,6 +167,20 @@ export default function ProductTable() {
 
   const columns = makeProductColumns({ onView, onEdit, onDelete });
 
+  // typed global filter function — NO `any` used
+  const globalFilterFn = (row: Row<Product>, _columnId: string, filterValue: unknown): boolean => {
+    const search = String(filterValue ?? "").toLowerCase().trim();
+    if (!search) return true;
+    const product = row.original;
+    const vendor = product.vendor;
+    return !!(
+      product.name?.toLowerCase().includes(search) ||
+      product.address?.toLowerCase().includes(search) ||
+      vendor?.name?.toLowerCase().includes(search) ||
+      product.upi_id?.toLowerCase().includes(search)
+    );
+  };
+
   const table = useReactTable({
     data: products,
     columns,
@@ -175,20 +191,14 @@ export default function ProductTable() {
     },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    globalFilterFn: (row, _columnId, filterValue) => {
-      const search = String(filterValue).toLowerCase();
-      const product = row.original;
-      const vendor = product.vendor;
-      const matches = !!(
-        product.name?.toLowerCase().includes(search) ||
-        product.address?.toLowerCase().includes(search) ||
-        vendor?.name?.toLowerCase().includes(search) ||
-        product.upi_id?.toLowerCase().includes(search)
-      );
-      return matches;
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: {
+      pagination: { pageIndex: 0, pageSize: 10 },
     },
   });
 
@@ -223,7 +233,7 @@ export default function ProductTable() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="relative flex-1">
+          <div className="relative flex-1 max-w-lg">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search by name, address, vendor, or UPI ID"
@@ -284,6 +294,54 @@ export default function ProductTable() {
               )}
             </TableBody>
           </Table>
+
+          {/* Pagination controls */}
+          <div className="flex items-center justify-between gap-2 mt-4">
+            <div className="text-sm text-muted-foreground">
+              Showing{" "}
+              <strong>
+                {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1}
+                -
+                {Math.min(
+                  (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
+                  table.getFilteredRowModel().rows.length || products.length
+                )}
+              </strong>{" "}
+              of {table.getFilteredRowModel().rows.length || products.length}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* <select
+                className="rounded border px-2 py-1 text-sm"
+                value={table.getState().pagination.pageSize}
+                onChange={(e) => table.setPageSize(Number(e.target.value))}
+              >
+                {[5, 10, 20, 50].map((s) => (
+                  <option key={s} value={s}>
+                    {s} / page
+                  </option>
+                ))}
+              </select> */}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+              >
+                Previous
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

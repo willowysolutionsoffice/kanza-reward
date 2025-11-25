@@ -31,12 +31,7 @@ export const columns: ColumnDef<Product>[] = [
     header: "Product",
     cell: (info) => info.getValue() as string,
   },
-  {
-    accessorFn: (row) => row.vendor?.name ?? "—",
-    id: "vendor",
-    header: "Vendor",
-    cell: (info) => info.getValue() as string,
-  },
+
   {
     accessorKey: "upi_id",
     header: "UPI ID",

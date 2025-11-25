@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { fetchVendor, updateVendor, Vendor } from "@/components/vendor/Api";
+import { fetchVendor, updateVendor, Vendor } from "@/components/admin-dashboard/vendor/Api";
 
 export default function EditVendor() {
   const params = useParams();

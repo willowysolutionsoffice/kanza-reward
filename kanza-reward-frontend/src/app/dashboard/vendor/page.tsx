@@ -1,5 +1,5 @@
-import VendorTable from "@/components/vendor/VendorTable";
-import { fetchVendors } from "@/components/vendor/Api";
+import VendorTable from "@/components/admin-dashboard/vendor/VendorTable";
+import { fetchVendors } from "@/components/admin-dashboard/vendor/Api";
 import Link from "next/link";
 
 export default async function VendorPage() {
