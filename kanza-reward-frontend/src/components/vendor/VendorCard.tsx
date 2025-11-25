@@ -2,8 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { deleteVendor } from "./Api";
-import type { Vendor } from "./Api";
+import { deleteVendor, type Vendor } from "@/components/admin-dashboard/vendor/Api";
 
 interface DeleteModalProps {
   isOpen: boolean;

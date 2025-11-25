@@ -1,5 +1,5 @@
 import { fetchVendor } from "@/components/admin-dashboard/vendor/Api";
-import VendorCard from "@/components/admin-dashboard/vendor/VendorCard";
+import VendorCard from "@/components/vendor/VendorCard";
 import Link from "next/link";
 
 export default async function VendorDetails({
