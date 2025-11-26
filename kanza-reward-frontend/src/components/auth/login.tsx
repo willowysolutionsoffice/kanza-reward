@@ -25,48 +25,50 @@ export default function Login() {
     return null;
   };
 
-  const handleSubmit = async (e: { preventDefault: () => void; }) => {
-    e.preventDefault();
-    setError("");
-    const vErr = validate();
-    if (vErr) {
-      setError(vErr);
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError("");
+  const vErr = validate();
+  if (vErr) {
+    setError(vErr);
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const res = await fetch("http://localhost:5000/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data?.error || data?.message || "Login failed");
+      setLoading(false);
       return;
     }
 
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+    // ✅ KEY CHANGE: Save to cookies (middleware needs this)
+    const maxAge = remember ? 60 * 60 * 24 * 7 : 60 * 60; // 7 days or 1 hour
+    document.cookie = `token=${data.token}; path=/; max-age=${maxAge}`;
+    document.cookie = `user=${encodeURIComponent(JSON.stringify(data.user))}; path=/; max-age=${maxAge}`;
 
-      const data = await res.json();
+    // Also save to localStorage
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
 
-      if (!res.ok) {
-        setError(data?.error || data?.message || "Login failed");
-        setLoading(false);
-        return;
-      }
-
-      // Save token + user
-      const storage = remember ? localStorage : sessionStorage;
-      if (data.token) storage.setItem("token", data.token);
-      if (data.user) storage.setItem("user", JSON.stringify(data.user));
-
-      // (Optional) also save redirectTo explicitly if you want to inspect
-      const redirectTo = data.redirectTo || "/dashboard";
-
-      // Navigate to role-based target returned by backend
-      router.push(redirectTo);
-    } catch (err) {
-      console.error(err);
-      setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    // Navigate - backend tells us where to go
+    router.push(data.redirectTo || "/dashboard");
+    router.refresh();
+  } catch (err) {
+    console.error(err);
+    setError("An unexpected error occurred. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
