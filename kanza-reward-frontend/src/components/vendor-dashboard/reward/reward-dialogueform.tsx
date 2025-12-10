@@ -69,7 +69,7 @@ interface RewardDialogFormProps {
 }
 
 // API Base URL - fallback to localhost if env var not set
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://kanza-reward.onrender.com";
 
 export function RewardDialogForm({
   open,

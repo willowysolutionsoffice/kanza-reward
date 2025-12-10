@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { Reward } from "./reward-columns";
 
 // Add API URL constant
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://kanza-reward.onrender.com";
 
 interface RewardDeleteDialogProps {
   open: boolean;

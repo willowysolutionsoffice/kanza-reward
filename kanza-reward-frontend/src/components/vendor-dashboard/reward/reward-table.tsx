@@ -43,7 +43,7 @@ import { createColumns, Reward } from "./reward-columns";
 import { RewardDialogForm } from "./reward-dialogueform";
 import { RewardDeleteDialog } from "./reward-delete";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://kanza-reward.onrender.com";
 const PAGE_SIZE = 10;
 
 export function RewardTable() {

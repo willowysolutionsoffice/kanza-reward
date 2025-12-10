@@ -1,4 +1,4 @@
-export const API_BASE = "http://localhost:5000/api/vendor";
+export const API_BASE = "https://kanza-reward.onrender.com/api/vendor";
 
 export interface Vendor {
   user_id: string;

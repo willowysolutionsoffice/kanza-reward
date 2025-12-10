@@ -38,7 +38,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const API_BASE = "http://localhost:5000";
+const API_BASE = "https://kanza-reward.onrender.com";
 
 function findFirstArrayIn(obj: unknown): unknown[] | null {
   if (Array.isArray(obj)) return obj;
